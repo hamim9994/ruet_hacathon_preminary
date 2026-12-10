@@ -129,7 +129,7 @@ def validate_config(cfg, session_state=None):
         return "INVALID_FIELD"
     if not is_int(cfg["hold_capacity_per_hour"]) or cfg["hold_capacity_per_hour"] < 0:
         return "INVALID_FIELD"
-    if not is_int(cfg["gap_timeout_ms"]) or cfg["gap_timeout_ms"] <= 0:
+    if not is_int(cfg["gap_timeout_ms"]) or cfg["gap_timeout_ms"] < 0:
         return "INVALID_FIELD"
     accs = cfg["accounts"]
     if not isinstance(accs, list) or len(accs) == 0:
@@ -154,8 +154,6 @@ def validate_config(cfg, session_state=None):
 
 
 def validate_event(raw, session_state):
-    if not isinstance(raw, dict):
-        return "MALFORMED_JSON"
     # envelope required
     for k in ["session_id", "seq", "type", "ts", "received_at"]:
         if k not in raw or raw.get(k) is None:

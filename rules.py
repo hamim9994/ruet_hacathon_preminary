@@ -51,7 +51,7 @@ def parse_outcome(text):
         if phrase in low:
             reason = code
             break
-    freeze = ("freeze the account" in low) or ("frozen" in low and decision == "DECLINE")
+    freeze = ("freeze the account" in low)
     return {"decision": decision, "reason": reason, "freeze": bool(freeze)}
 
 
@@ -241,7 +241,7 @@ _FIELD_PATTERNS = [
     (r"\blast active\b|\bdays since (?:the customer was |they were )?last active\b|\bdays since (?:the |their )?last activity\b", "event.customer.last_active_days"),
     (r"\baverage monthly (?:outgoing|out)\b|\bavg_monthly_out\b|\busual monthly spending\b", "event.customer.avg_monthly_out"),
     (r"\bentry mode\b|\bhow the card was used\b|\bcard was used\b", "event.entry_mode"),
-    (r"\bsucceeded\b|\bsuccessful\b|\bthe login (?:worked|failed|succeeded)\b|\bwhether the login\b|\blogin success\b|\bsuccess\b|\bfailed to log in\b(?=.*\btrue\b)", "event.success"),
+    (r"\bsucceeded\b|\bsuccessful\b|\bthe login (?:worked|failed|succeeded)\b|\bwhether the login\b|\blogin success\b|\bsuccess\b|\bfailed to log in\b", "event.success"),
     (r"\bverdict\b|\bfraud or legit\b", "event.verdict"),
     (r"\bref_seq\b|\breferenced event\b|\bwhich earlier event\b", "event.ref_seq"),
     (r"\bsource\b|\bwho paid the salary\b|\bsalary payer\b", "event.source"),
@@ -533,6 +533,28 @@ def _enum_value(low):
     return None, None
 
 
+def _enum_value_for(fact, low):
+    """Resolve an enum value for a specific fact without requiring the fact-name trigger word.
+
+    RL §1.7 endorses plain-word forms like "sent by RTGS", "elderly customers",
+    "paid online", "it is fraud", "a card payment" where the fact-name word
+    (rail/segment/entry mode/verdict/event type) is absent.
+    """
+    for trigger, fact_name, pairs in _ENUMS:
+        if fact_name == fact:
+            for pat, val in pairs:
+                if re.search(pat, low):
+                    return val
+    if fact == "event.customer.age_band":
+        m = re.search(r"\baged?\s+(?:the age of\s+)?(18|26|36|46|60)", low)
+        if m:
+            return {"18": "18-25", "26": "26-35", "36": "36-45", "46": "46-59", "60": "60+"}[m.group(1)]
+        m = re.search(r"\bage band is\s+\"?(18-25|26-35|36-45|46-59|60\+)\"?", low)
+        if m:
+            return m.group(1)
+    return None
+
+
 _ENUM_FACTS = {"event.rail", "event.customer.segment", "event.entry_mode",
                "event.verdict", "event.type", "event.customer.age_band"}
 
@@ -544,6 +566,20 @@ def parse_atom(clause):
         efact, eval_ = _enum_value(low)
         if efact:
             return _leaf(efact, "eq", eval_)
+        # Plain-word enum value without the fact-name word (RL §1.7):
+        # "elderly customers", "paid online", "it is fraud", "a card payment",
+        # "sent by RTGS" (when field pattern didn't match).
+        for trigger, fact_name, pairs in _ENUMS:
+            for pat, val in pairs:
+                if re.search(pat, low):
+                    return _leaf(fact_name, "eq", val)
+        m = re.search(r"\baged?\s+(?:the age of\s+)?(18|26|36|46|60)", low)
+        if m:
+            band = {"18": "18-25", "26": "26-35", "36": "36-45", "46": "46-59", "60": "60+"}[m.group(1)]
+            return _leaf("event.customer.age_band", "eq", band)
+        m = re.search(r"\bage band is\s+\"?(18-25|26-35|36-45|46-59|60\+)\"?", low)
+        if m:
+            return _leaf("event.customer.age_band", "eq", m.group(1))
         return dict(_NEVER)
     if fop is not None:
         return _leaf(fact, fop, fval)
@@ -551,11 +587,20 @@ def parse_atom(clause):
         efact, eval_ = _enum_value(low)
         if efact == fact:
             return _leaf(fact, "eq", eval_)
+        # Plain-word phrasing without the fact-name word (e.g. "sent by RTGS",
+        # "elderly customers", "paid online", "it is fraud", "a card payment").
+        eval_ = _enum_value_for(fact, low)
+        if eval_ is not None:
+            return _leaf(fact, "eq", eval_)
     op, value = parse_op_value(clause, low)
     if op is None:
         efact, eval_ = _enum_value(low)
         if efact:
             return _leaf(efact, "eq", eval_)
+        if fact in _ENUM_FACTS:
+            eval_ = _enum_value_for(fact, low)
+            if eval_ is not None:
+                return _leaf(fact, "eq", eval_)
         if fact == "event.success":
             if re.search(r"\bfail|\bunsuccess|\bnot succeed|\bdid(?: not|n't) (?:log in|work)", low):
                 return _leaf(fact, "eq", False)

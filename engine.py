@@ -75,7 +75,9 @@ class Night:
         seq = raw.get("seq")
 
         if etype == "SESSION_START":
-            self._compile_start(raw)
+            if not self._compile_start(raw):
+                self._record(raw, 422, {"error": "COMPILATION_FAILED"})
+                return 422, {"error": "COMPILATION_FAILED"}
             body = self._ack()
         elif etype == "RULES_UPDATE":
             ok = self._compile_update(raw)
@@ -117,6 +119,8 @@ class Night:
             self.rules = rules.compile_ruleset(rs)
         except Exception:
             self.rules = None
+            return False
+        return True
 
     def _compile_update(self, raw):
         rs = raw.get("rules") or {}

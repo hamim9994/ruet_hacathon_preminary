@@ -243,8 +243,10 @@ class Facts:
         if name == "counterparty.is_new":
             if ev.get("type") != "TRANSFER":
                 return False, None
-            ok, fs = _path(ev, "counterparty.first_seen")
-            return True, fs is None
+            cp = ev.get("counterparty")
+            if not isinstance(cp, dict) or "first_seen" not in cp:
+                return False, None
+            return True, cp["first_seen"] is None
         if name == "counterparty.first_seen_days":
             if ev.get("type") != "TRANSFER":
                 return False, None
