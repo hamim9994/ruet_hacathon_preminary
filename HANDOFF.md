@@ -1,10 +1,10 @@
 # Handoff — Byte City AI Hackathon (HACATHON_RUET)
 
-Last updated: 2026-12-10 19:45 local (deadline 22:00)
+Last updated: 2026-12-10 ~20:15 local (deadline 22:00)
 Updated by: OpenCode (implementation owner)
 
 ## Current State
-- Status: complete (Phase A–E done); ready for submission
+- Status: complete (Phase A–E done); all logical errors fixed; ready for submission
 - Active agent: OpenCode
 - Public HTTPS deploy: not yet done — needs Render blueprint deploy from `hamim9994/ruet_hacathon_preminary`
 
@@ -19,12 +19,18 @@ Updated by: OpenCode (implementation owner)
   - `validator.py` — exact 400/409/422 precedence and type/int bounds fixes
   - `main.py` — FastAPI /health (200 {"status":"ok"}) and /decide; startup resilient (DB off when DATABASE_URL empty)
   - `config.py`, `db.py` — skeleton kept; in-memory when DATABASE_URL empty
-- [x] Phase E — verification:
+- [x] Phase E — verification & logical error fixes:
   - `python -m pytest tests -q` → 7 passed
-  - Night 0 replay over real HTTP on `localhost:8000` matches expected body exactly (seq 6: HOLD, ["ACCOUNT_TAKEOVER"], ["R-ATO-03"], balance_after=65000, facts f.mins_since_sim_swap=15/counterparty.is_new=true/f.out_count_10m=0/f.failed_logins_45m=2)
-  - Money mechanics smoke-tested: HOLD → capacity exhaustion → APPROVE+HOLD_CAPACITY_EXCEEDED → ANALYST_VERDICT LEGIT capture → INTERNAL transfer credit
-  - Render blueprint (`render.yaml`) + `Dockerfile` + `.dockerignore` added
-  - README.md rewritten with endpoints, stack, local run, deploy instructions, credits
+  - Night 0 replay over real HTTP matches expected body exactly (seq 6: HOLD, ["ACCOUNT_TAKEOVER"], ["R-ATO-03"], balance_after=65000, facts f.mins_since_sim_swap=15/counterparty.is_new=true/f.out_count_10m=0/f.failed_logins_45m=2)
+  - Money mechanics smoke-tested: HOLD → capacity exhaustion → APPROVE+HOLD_CAPACITY_EXCEEDED → ANALYST_VERDICT LEGIT capture → INTERNAL transfer credit → FRAUD verdict confirmed_fraud → FREEZE
+  - All three review agents (rules.py, engine/state/features, validator/main) confirmed contract-faithful with no critical mismatches
+  - Logical errors fixed:
+    1. `engine.py:_compile_start` now returns 422 COMPILATION_FAILED on ruleset compilation failure (was silently returning 200 ACK with rules=None)
+    2. `rules.py:parse_atom` — enum plain-word phrasings ("sent by RTGS", "elderly customers", "paid online", "it is fraud", "a card payment", "aged 60 or more") now resolve to eq <value> instead of never-matching
+    3. `rules.py:parse_atom` — "failed to log in" now maps to event.success eq false (removed lookahead requiring "true")
+    4. `validator.py:132` — gap_timeout_ms validation relaxed from <= 0 to < 0 (PS doesn't require > 0)
+    5. `validator.py:157-158` — removed unreachable MALFORMED_JSON check (already handled in main.py)
+    6. `features.py:counterparty.is_new` — distinguishes absent key (missing) from null value (True)
 
 ## Decisions Made
 - Deterministic English rule parser (no LLM) — latency, determinism, 8 s compile budget.
@@ -39,7 +45,7 @@ Updated by: OpenCode (implementation owner)
 ## Files Changed
 New/modified in this session: `rules.py`, `features.py`, `state.py`, `engine.py`, `validator.py`, `main.py`, `config.py`, `db.py`, `README.md`, `render.yaml`, `Dockerfile`, `.dockerignore`, `HANDOFF.md`.
 Not committed to git yet (untracked/new): `test.json`, `night0_dump.txt`, `ps_raw.txt`, `rl_raw.txt`, `Problem_Statement.pdf`, `Rule_Language.pdf`, plus docs (AGENTS.md, DESIGN.md, PLAN.md, AUDIT_REPORT.md, TEST_CASES.md, etc.)
-Last commit: `7be1070` "Add OpenAPI requestBody schema to /decide for Swagger UI try-it-out" (pushed to origin/main). Prior: `deefcb2` deploy fixes; `aabe327` HANDOFF; `02bbd96` implementation.
+Last commit: `d3dc50a` "Fix logical errors: 422 on compile failure, enum plain-word phrasings, failed login parsing, gap_timeout_ms validation" (pushed to origin/main). Prior: `26651b9`, `7be1070`, `deefcb2`, `aabe327`, `02bbd96`.
 
 ## Blockers / Open Questions
 - Public HTTPS URL still required before 22:00. Fastest route: Render → New → Blueprint → select `hamim9994/ruet_hacathon_preminary`; build `pip install -r requirements.txt`, start `uvicorn main:app --host 0.0.0.0 --port $PORT --workers 1`, health check path `/health`.
