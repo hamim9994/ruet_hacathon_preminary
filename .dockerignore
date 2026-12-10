@@ -1,0 +1,11 @@
+.git
+__pycache__
+*.pyc
+.pytest_cache
+.venv
+tests
+Problem_Statement.pdf
+Rule_Language.pdf
+*.txt
+test.json
+scratch_*.py
