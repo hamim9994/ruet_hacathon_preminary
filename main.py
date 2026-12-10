@@ -29,7 +29,7 @@ async def health():
     return {"status": "ok"}
 
 
-@app.post("/decide")
+@app.post("/decide", openapi_extra={"requestBody": {"content": {"application/json": {"schema": {"type": "object"}, "example": {"session_id": "S-014", "seq": 1, "type": "SESSION_START", "ts": "2026-12-10T22:30:00+06:00", "received_at": "2026-12-10T22:30:00+06:00", "config": {}}}}, "required": True}})
 async def decide(request: Request):
     try:
         raw = await request.json()
