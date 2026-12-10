@@ -39,7 +39,7 @@ Updated by: OpenCode (implementation owner)
 ## Files Changed
 New/modified in this session: `rules.py`, `features.py`, `state.py`, `engine.py`, `validator.py`, `main.py`, `config.py`, `db.py`, `README.md`, `render.yaml`, `Dockerfile`, `.dockerignore`, `HANDOFF.md`.
 Not committed to git yet (untracked/new): `test.json`, `night0_dump.txt`, `ps_raw.txt`, `rl_raw.txt`, `Problem_Statement.pdf`, `Rule_Language.pdf`, plus docs (AGENTS.md, DESIGN.md, PLAN.md, AUDIT_REPORT.md, TEST_CASES.md, etc.)
-Last commit: `deefcb2` "Deploy: add psycopg_pool to requirements; fix .dockerignore excluding requirements.txt" (pushed to origin/main). Prior: `aabe327` HANDOFF update; `02bbd96` implementation.
+Last commit: `7be1070` "Add OpenAPI requestBody schema to /decide for Swagger UI try-it-out" (pushed to origin/main). Prior: `deefcb2` deploy fixes; `aabe327` HANDOFF; `02bbd96` implementation.
 
 ## Blockers / Open Questions
 - Public HTTPS URL still required before 22:00. Fastest route: Render → New → Blueprint → select `hamim9994/ruet_hacathon_preminary`; build `pip install -r requirements.txt`, start `uvicorn main:app --host 0.0.0.0 --port $PORT --workers 1`, health check path `/health`.
