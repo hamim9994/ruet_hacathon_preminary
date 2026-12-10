@@ -7,5 +7,6 @@ tests
 Problem_Statement.pdf
 Rule_Language.pdf
 *.txt
+!requirements.txt
 test.json
 scratch_*.py

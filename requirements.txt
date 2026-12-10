@@ -2,6 +2,7 @@ fastapi==0.165.0
 uvicorn[standard]==0.54.0
 pydantic==2.14.4
 psycopg[binary]==3.3.10
+psycopg_pool==7.0.2
 python-dotenv==1.2.4
 pytest==8.4.2
 httpx==0.28.1
