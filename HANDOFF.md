@@ -72,3 +72,9 @@ Last commit: `d3dc50a` "Fix logical errors: 422 on compile failure, enum plain-w
 - Port 8000 was already served by a Uvicorn process; verified `GET http://127.0.0.1:8000/health` returned HTTP 200 and `{"status":"ok"}`. Left the existing process untouched.
 - Test run against the running server: `53 passed, 5 failed, 104 skipped`. Failures are existing rule-parser assertions in `tests/test_rules_text.py` (`enum_is_one_of`, `enum_is_none_of`, `enum_neq_polarity`, `contains_any_convention`, `memo_is_missing`); not changed as they are outside the setup/run task.
 - Resume/use: `http://127.0.0.1:8000`; if starting a fresh process, use `.\.venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000 --workers 1` after confirming port 8000 is free.
+
+## README Refresh — 2026-12-10
+- Reworked `README.md` with project overview, methodology, supported event inputs, response/status formats, response-time contract notes, local run/test instructions, Render deployment, and AI-tool credits.
+- Clarified that the API uses deterministic rule parsing at runtime and does not call an LLM; identified AI coding assistants used during development.
+- Documented the 8-second contract budget and 7-second internal sequence wait without claiming measured latency.
+- Validation: `git diff --check` passed. No tests run; documentation-only change.
