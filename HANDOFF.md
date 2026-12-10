@@ -63,3 +63,12 @@ Last commit: `d3dc50a` "Fix logical errors: 422 on compile failure, enum plain-w
 - `python -m uvicorn main:app --host 0.0.0.0 --port 8000 --workers 1` (set DATABASE_URL= for in-memory)
 - `python -m pytest tests -q` → 7 passed
 - Reference: `test.json` (Night 0 fixture), `night0_dump.txt` (expected deliveries), `rl_raw.txt` (Rule Language faithful text, authoritative), `ps_raw.txt` (Problem Statement faithful text)
+
+## Local Environment Setup — 2026-12-10 21:25 +06:00
+- Status: requirements installed; local API is responding on port 8000.
+- Fixed `requirements.txt`: `psycopg_pool==7.0.2` was unavailable; pinned available `3.3.4`. Added missing `requests==2.34.2`, required by `tests/test_money_http.py`.
+- Installed all requirements in `.venv` with `python -m pip install -r requirements.txt`; installation succeeded.
+- `python -m pip check` reported no broken requirements.
+- Port 8000 was already served by a Uvicorn process; verified `GET http://127.0.0.1:8000/health` returned HTTP 200 and `{"status":"ok"}`. Left the existing process untouched.
+- Test run against the running server: `53 passed, 5 failed, 104 skipped`. Failures are existing rule-parser assertions in `tests/test_rules_text.py` (`enum_is_one_of`, `enum_is_none_of`, `enum_neq_polarity`, `contains_any_convention`, `memo_is_missing`); not changed as they are outside the setup/run task.
+- Resume/use: `http://127.0.0.1:8000`; if starting a fresh process, use `.\.venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000 --workers 1` after confirming port 8000 is free.
