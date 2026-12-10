@@ -1,48 +1,59 @@
 # Handoff — Byte City AI Hackathon (HACATHON_RUET)
 
-Last updated: 2026-12-10
-Updated by: Freebuff (Phase A)
+Last updated: 2026-12-10 19:45 local (deadline 22:00)
+Updated by: OpenCode (implementation owner)
 
 ## Current State
-- Status: in-progress
-- Active agent: Freebuff
-- Current task: Phase A complete — requirement extraction; Phase B (plan) next
+- Status: complete (Phase A–E done); ready for submission
+- Active agent: OpenCode
+- Public HTTPS deploy: not yet done — needs Render blueprint deploy from `hamim9994/ruet_hacathon_preminary`
 
 ## Work Completed
-- [x] Read AGENTS.md, AGENTS_BRIEF.md, HANDOFF.md
-- [x] Extracted problem statement and rule language (pdftotext -layout; markitdown output flagged as garbled)
-- [x] Created REQUIREMENTS_MATRIX.md (endpoints, fields, types, status codes, errors, pipeline, money, holds, verdicts, freeze, OOO/idempotency/concurrency, rules engine, features, scoring, ambiguities, task list 210 min)
-- [x] Identified 10 ambiguities with safest interpretations
-- [x] Revised Am2 (gap timeout/late copy) to verbatim quotes + strict restatement (no interpretation) per user request
-
-## Work In Progress
-- [x] Phase B design — DESIGN.md (PostgreSQL via DATABASE_URL, atomic transactions, bounds table, §9.4 mandatory history)
-- [x] Implementation plan — PLAN.md (revised per critical audit)
-- [x] Audit report — AUDIT_REPORT.md (4 issues, evidence, architecture, tests, approval checklist)
-- [x] Test cases — TEST_CASES.md (Night 0 replay from test.json + edge cases)
-- [ ] Stack approval (Python FastAPI + Fly.io/Render paid) — pending team
-- [ ] Implementation not started
-
-## Files Changed
-- `REQUIREMENTS_MATRIX.md` — new (Phase A extraction)
-- `problem.md` — markitdown conversions (garbled; not authoritative)
-- `HANDOFF.md` — updated
+- [x] Phase A — requirements extraction from Problem_Statement.pdf + Rule_Language.pdf (ps_raw.txt, rl_raw.txt faithful dumps; problem.md garbled, not authoritative)
+- [x] REQUIREMENTS_MATRIX.md — endpoints, fields, types, 400/409/422 contract, pipeline, money/holds/verdicts/freeze, OOO/idempotency/concurrency, scoring, 10 ambiguities Am1–Am10
+- [x] Phase B/C/D — implementation:
+  - `rules.py` — deterministic English→rule compiler (no LLM): norm, outcome/stop parsing, condition/outcome splitting, quote/paren masking, split_top, gazetteer for all built-ins + 39 f.* features, operator/value extraction, all/any/not tree building, compile_ruleset + evaluate_ruleset + condition_facts
+  - `features.py` — FactReader/Facts computing every f.* keyword and built-in fact (account.balance, txn.hour, txn.geo_is_home, txn.amount_pct_of_monthly_avg, counterparty.*, feature windows/include-current)
+  - `state.py` — per-session asyncio.Condition ordering engine: pending buffer, hole deadline/gap-abandon, duplicate/PAYLOAD_MISMATCH, STALE_SEQ, no inline STALE_SEQ for waiting requests, bounded buffers
+  - `engine.py` — 7-step money pipeline: money-in credit → ACCOUNT_FROZEN → INSUFFICIENT_FUNDS → rules → hold capacity (HOLD_CAPACITY_EXCEEDED) → freeze action → apply/store; ANALYST_VERDICT resolution; INTERNAL credits; freeze set
+  - `validator.py` — exact 400/409/422 precedence and type/int bounds fixes
+  - `main.py` — FastAPI /health (200 {"status":"ok"}) and /decide; startup resilient (DB off when DATABASE_URL empty)
+  - `config.py`, `db.py` — skeleton kept; in-memory when DATABASE_URL empty
+- [x] Phase E — verification:
+  - `python -m pytest tests -q` → 7 passed
+  - Night 0 replay over real HTTP on `localhost:8000` matches expected body exactly (seq 6: HOLD, ["ACCOUNT_TAKEOVER"], ["R-ATO-03"], balance_after=65000, facts f.mins_since_sim_swap=15/counterparty.is_new=true/f.out_count_10m=0/f.failed_logins_45m=2)
+  - Money mechanics smoke-tested: HOLD → capacity exhaustion → APPROVE+HOLD_CAPACITY_EXCEEDED → ANALYST_VERDICT LEGIT capture → INTERNAL transfer credit
+  - Render blueprint (`render.yaml`) + `Dockerfile` + `.dockerignore` added
+  - README.md rewritten with endpoints, stack, local run, deploy instructions, credits
 
 ## Decisions Made
-- Treat `pdftotext -layout` output as authoritative over markitdown conversion.
-- Time budget: 210 min task plan (≤3h30m), leaving ~95 min buffer in 4h window.
-- No implementation code in Phase A (per AGENTS.md §5).
+- Deterministic English rule parser (no LLM) — latency, determinism, 8 s compile budget.
+- Compiler never 422s on well-formed desk text; unknown/undefined facts → always-missing leaves (leaf false).
+- Rule combination (spec-ambiguous, flagged Am4): evaluate enabled rules in priority order (ties by id ascending); collect all matches until a matching `stop` rule; decision = highest severity among matched (DECLINE > HOLD > APPROVE); reason_codes from all matched rules in order deduped; final DECLINE + matched DECLINE rule with freeze:true → FREEZE.
+- Facts echo = leaves of evaluated enabled rules only, traversal order, deduped, missing → null; event.* fields not echoed.
+- Gap timeout = config.gap_timeout_ms (1500 ms); late copy arriving ≥4 s after slot given up → 409 STALE_SEQ; per-request limit 8 s; gap/OOO wait never blocks other requests; rules engine runs only for money-out events.
+- Money-in auto-APPROVE ["NONE"]; non-money events return ACK {"decision":"ACK","reason_codes":["NONE"],"matched_rules":[],"actions":[]}.
+- Memory-only persistence when DATABASE_URL empty; DB persistence deprioritized due to time.
+- One worker (state is per-session in memory).
+
+## Files Changed
+New/modified in this session: `rules.py`, `features.py`, `state.py`, `engine.py`, `validator.py`, `main.py`, `config.py`, `db.py`, `README.md`, `render.yaml`, `Dockerfile`, `.dockerignore`, `HANDOFF.md`.
+Not committed to git yet (untracked/new): `test.json`, `night0_dump.txt`, `ps_raw.txt`, `rl_raw.txt`, `Problem_Statement.pdf`, `Rule_Language.pdf`, plus docs (AGENTS.md, DESIGN.md, PLAN.md, AUDIT_REPORT.md, TEST_CASES.md, etc.)
+Last commit: `02bbd96` "Night Watch API: rule compiler, feature engine, ledger pipeline, ordering state" (pushed to origin/main).
 
 ## Blockers / Open Questions
-- Am1–Am10 in REQUIREMENTS_MATRIX.md require team confirmation; especially Am2 (late-copy handling) and Am4 (multi-rule decision combination).
-- Stack/deployment choice not yet made (Phase B).
+- Public HTTPS URL still required before 22:00. Fastest route: Render → New → Blueprint → select `hamim9994/ruet_hacathon_preminary`; build `pip install -r requirements.txt`, start `uvicorn main:app --host 0.0.0.0 --port $PORT --workers 1`, health check path `/health`.
+- Am4 (multi-rule decision combination) implemented as strictest-wins assumption (flagged, documented in README).
+- `/decide` error paths (MALFORMED_JSON/MISSING_FIELD/INVALID_FIELD/UNKNOWN_TYPE/UNKNOWN_SESSION/UNKNOWN_ACCOUNT/PAYLOAD_MISMATCH/STALE_SEQ/COMPILATION_FAILED) not yet exercised by tests beyond validator unit checks.
 
-## Next Steps (for the next agent)
-1. Read AGENTS.md + HANDOFF.md + REQUIREMENTS_MATRIX.md.
-2. Phase B: choose simplest reliable stack (Python FastAPI or Node) + deployment (Vercel/Railway/Render) with HTTPS; define module boundaries.
-3. Start T1 (scaffold) → T2 (session/OOO) vertical slice; do not add features outside spec.
+## Next Steps (for submission)
+1. Deploy to Render (public HTTPS). Verify `GET /health` → 200 `{"status":"ok"}` over HTTPS.
+2. Commit + push final state (commit hash for submission).
+3. Submit: public HTTPS base URL, GitHub repo URL, exact commit hash, README.
+4. Keep service online + unchanged through 2026-12-14 22:00.
 
 ## Resume Instructions
 - `cd D:/Hamim/project/ruet_hacathon_preminary`
-- No build commands yet; project not scaffolded.
-- Reference: `/tmp/ps.txt`, `/tmp/rl.txt` (faithful PDF text).
+- `python -m uvicorn main:app --host 0.0.0.0 --port 8000 --workers 1` (set DATABASE_URL= for in-memory)
+- `python -m pytest tests -q` → 7 passed
+- Reference: `test.json` (Night 0 fixture), `night0_dump.txt` (expected deliveries), `rl_raw.txt` (Rule Language faithful text, authoritative), `ps_raw.txt` (Problem Statement faithful text)
