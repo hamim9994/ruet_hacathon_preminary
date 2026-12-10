@@ -4,6 +4,11 @@
 
 Night Watch is a stateful HTTP API built for the **Byte City — AI Hackathon preliminary round**. It accepts a bank event stream, compiles desk-written English fraud rules into deterministic conditions, calculates transaction facts, and returns a decision with the resulting actions.
 
+## Live API
+
+- **Base URL:** [https://ruet-hacathon-preminary.onrender.com/](https://ruet-hacathon-preminary.onrender.com/)
+- **Health check:** [https://ruet-hacathon-preminary.onrender.com/health](https://ruet-hacathon-preminary.onrender.com/health)
+
 > **Runtime note:** The deployed API does not call an LLM or other external AI service. Rule parsing and transaction decisions are deterministic.
 
 ---

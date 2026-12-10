@@ -78,3 +78,7 @@ Last commit: `d3dc50a` "Fix logical errors: 422 on compile failure, enum plain-w
 - Clarified that the API uses deterministic rule parsing at runtime and does not call an LLM; identified AI coding assistants used during development.
 - Documented the 8-second contract budget and 7-second internal sequence wait without claiming measured latency.
 - Validation: `git diff --check` passed. No tests run; documentation-only change.
+
+## Live Render URL — 2026-12-10 21:58 +06:00
+- Added the Render base URL and `/health` link near the README introduction.
+- Verified `https://ruet-hacathon-preminary.onrender.com/health` returned HTTP 200 with `{"status":"ok"}`.
